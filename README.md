@@ -2,246 +2,340 @@
 
 # TankOpenCode
 
-### OpenCode, through the proxy you choose.
+### Use OpenCode through the proxy you choose.
 
-An interactive launcher for **SOCKS5** and **HTTP** proxies, with optional
-authentication and a local bridge that routes OpenCode traffic through them.
+A clean, interactive launcher for **SOCKS5** and **HTTP** proxies on Linux and
+Windows PowerShell — with optional authentication, a local proxy bridge, and
+one-command installation.
 
-![Linux](https://img.shields.io/badge/Linux-supported-2ea44f?logo=linux&logoColor=white)
-![PowerShell launcher](https://img.shields.io/badge/PowerShell-launcher-informational?logo=powershell&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.1.0-6f42c1)
-![License](https://img.shields.io/badge/license-MIT-blue)
+[![Linux](https://img.shields.io/badge/Linux-supported-2ea44f?logo=linux&logoColor=white)](https://github.com/TANKDEMPS3Y/opencodeproxy)
+[![PowerShell](https://img.shields.io/badge/PowerShell-supported-2671be?logo=powershell&logoColor=white)](https://github.com/TANKDEMPS3Y/opencodeproxy/tree/main/powershell)
+[![Version](https://img.shields.io/badge/version-1.1.0-6f42c1)](https://github.com/TANKDEMPS3Y/opencodeproxy)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 </div>
 
 ---
 
-## What it does
+## What is TankOpenCode?
 
-Run `tankopencode` (Linux) or `TankOpenCode.ps1` (Windows). Choose a **SOCKS5**
-or **HTTP** proxy, enter its address and port, and choose whether to provide
-credentials. TankOpenCode checks the connection, then starts OpenCode with its
-proxy environment pointed at a loopback bridge for the duration of the run.
+TankOpenCode starts OpenCode through the proxy server you select. It asks for:
+
+1. **Proxy type:** SOCKS5 or HTTP
+2. **Proxy address and port**
+3. **Optional username and password**
+4. **Launch confirmation**
+
+If your proxy does not require authentication, choose **No** and the username
+and password prompts are skipped.
 
 ```text
- OpenCode ── HTTP proxy variables ──► 127.0.0.1 loopback bridge
-                                             │
-                       ┌─────────────────────┴─────────────────────┐
-                       ▼                                           ▼
-                 SOCKS5 proxy                              HTTP proxy
-                 optional auth                             optional Basic auth
+┌────────────────────────┐       HTTP_PROXY / HTTPS_PROXY       ┌──────────────────────┐
+│ OpenCode + child tools │ ───────────────────────────────────► │ Local bridge         │
+└────────────────────────┘                                     │ 127.0.0.1:<port>     │
+                                                               └──────────┬───────────┘
+                                                                          │
+                                             SOCKS5 or HTTP CONNECT       │
+                                                                          ▼
+                                                               ┌──────────────────────┐
+                                                               │ Selected proxy      │
+                                                               └──────────┬───────────┘
+                                                                          ▼
+                                                                    Internet
 ```
 
-## Highlights
+## Features
 
-| | Feature |
-|---|---|
-| 🔀 | **Two upstream types:** SOCKS5 and HTTP |
-| 🔐 | **Optional authentication:** enter a username/password or skip it for an open proxy |
-| 🛡️ | **Credentials stay private:** passwords are not saved in preferences or passed in OpenCode's arguments/environment |
-| 🌐 | **Proxy-side DNS:** target host names are sent to the upstream proxy |
-| 🧭 | **Standalone by default:** prevents an already-running OpenCode service from silently using a direct connection |
-| 🧪 | **Connection check:** retry, continue, or cancel if the selected proxy cannot connect |
-| 🖥️ | **Linux and Windows:** `.deb`/tarball on Linux, native PowerShell launcher on Windows |
+- SOCKS5 and HTTP upstream proxies
+- Optional username/password authentication
+- Skip authentication for open proxies
+- Passwords are not saved in the preferences file
+- Passwords are not placed in the OpenCode command line
+- Connectivity check before launch
+- Retry, continue, or cancel when the proxy test fails
+- OpenCode starts in standalone mode by default
+- Proxy-side DNS for SOCKS5 host names
+- Full-screen Linux terminal UI with `whiptail`/`dialog`
+- Plain Linux prompt fallback when those tools are unavailable
+- Native PowerShell launcher for Windows
+- Debian package and generic Linux installer
+- One-command installation directly from this GitHub repository
 
-## Quick start
+## Install on Linux
 
-### Linux
+### Recommended: one command
 
-Install from this GitHub repository with one command. Replace `OWNER/REPO`
-with the account and repository name you chose on GitHub:
+Run this command in a Linux terminal:
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/OWNER/REPO/main/install.sh | sudo bash -s -- --repository https://github.com/OWNER/REPO
+```bash
+curl -fsSL https://raw.githubusercontent.com/TANKDEMPS3Y/opencodeproxy/main/install.sh | sudo bash
 ```
 
-This downloads the repository's `main` branch, installs the app under
-`/usr/local`, and makes `tankopencode` available in new terminal sessions.
-To install just for your Linux user without `sudo`, download the repository
-ZIP, extract it, and run `./install.sh --user` from its folder.
+This will:
 
-For a downloaded Debian package, `sudo apt install ./dist/tankopencode_1.1.0_all.deb`
-is also available.
+- download the current `main` branch from GitHub;
+- install TankOpenCode under `/usr/local`;
+- install the `tankopencode` command;
+- install documentation, the man page, and shell completion.
 
-The wizard asks for the proxy type, address, port, and whether authentication
-is required. Choose **No** to skip the username and password prompts.
+After installation, run:
 
-### Windows PowerShell
+```bash
+tankopencode
+```
 
-Requirements: Windows PowerShell 5.1 or PowerShell 7, and OpenCode installed
-and available on `PATH`.
+### Install only for your user
 
-From a downloaded or cloned repository, you can run the installer directly:
+This version does not need `sudo`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/TANKDEMPS3Y/opencodeproxy/main/install.sh | bash -s -- --user
+```
+
+If `~/.local/bin` is not on your `PATH`, add it once:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+To keep that change after reboot, add the same line to `~/.bashrc` or
+`~/.zshrc`.
+
+### Install from a downloaded Debian package
+
+```bash
+sudo apt install ./dist/tankopencode_1.1.0_all.deb
+```
+
+## Install on Windows PowerShell
+
+Open PowerShell and run this one command:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\powershell\TankOpenCode.ps1
+Set-ExecutionPolicy -Scope Process Bypass -Force; Invoke-Expression (Invoke-RestMethod 'https://raw.githubusercontent.com/TANKDEMPS3Y/opencodeproxy/main/install.ps1')
 ```
 
-Or install directly from GitHub with one PowerShell command. Replace
-`OWNER/REPO` with your GitHub account and repository name:
+This installs TankOpenCode for the current Windows user under:
 
-```powershell
-$repo='https://github.com/OWNER/REPO'; $file=Join-Path $env:TEMP 'tankopencode-install.ps1'; Set-ExecutionPolicy -Scope Process Bypass -Force; Invoke-WebRequest 'https://raw.githubusercontent.com/OWNER/REPO/main/install.ps1' -OutFile $file; & $file -RepositoryUrl $repo
+```text
+%LOCALAPPDATA%\Programs\TankOpenCode
 ```
 
-The installer puts `tankopencode.cmd` in your user programs folder and adds
-that folder to your user `PATH`. Open a **new** PowerShell or Command Prompt
-window and run:
+It also adds the installation folder to the user's `PATH`. Close PowerShell,
+open a **new** PowerShell window, and run:
 
 ```powershell
 tankopencode
 ```
 
-The first run compiles the bundled .NET bridge in memory. No third-party
-PowerShell modules are required. The Windows source is included in this
-repository; see [docs/POWERSHELL.md](docs/POWERSHELL.md) for runtime notes.
+No administrator account is required for the PowerShell installation.
 
-## Run OpenCode through a proxy
+> OpenCode must already be installed and available on `PATH`, or you can pass
+> its path with the launcher options described below.
 
-### Interactive
+## First run
 
-```sh
+Run:
+
+```text
 tankopencode
 ```
 
-The launcher collects:
+Then answer the prompts:
 
-1. Proxy type: **SOCKS5** or **HTTP**.
-2. Proxy host and port.
-3. Optional authentication. Say **No** for proxies without authentication.
-4. A final launch confirmation.
+```text
+1. Choose SOCKS5 or HTTP
+2. Enter the proxy host or IP address
+3. Enter the proxy port
+4. Answer whether authentication is required
+5. Enter username/password if needed
+6. Confirm the launch
+```
 
-Linux uses a full-screen `whiptail`/`dialog` interface when installed and falls
-back to plain prompts otherwise. PowerShell uses clear console prompts and
-hidden password entry.
+For an unauthenticated proxy, answer **No** at step 4.
 
-### Linux command-line examples
+## Examples
 
-```sh
-# Unauthenticated SOCKS5
+### Linux: unauthenticated SOCKS5
+
+```bash
 tankopencode --type socks5 --host 127.0.0.1 --port 1080 --no-auth
-
-# Authenticated HTTP proxy; read the secret from stdin
-printf '%s\n' "$PROXY_PASSWORD" | \
-  tankopencode --type http --host proxy.example.com --port 8080 \
-               --username alice --password-stdin
-
-# Pass arguments through to OpenCode
-tankopencode -- run -m opencode/big-pickle "summarize this repository"
 ```
 
-### PowerShell examples
+### Linux: authenticated HTTP proxy
+
+```bash
+printf '%s\n' "$PROXY_PASSWORD" | \
+  tankopencode \
+    --type http \
+    --host proxy.example.com \
+    --port 8080 \
+    --username alice \
+    --password-stdin
+```
+
+### Linux: pass an OpenCode command
+
+```bash
+tankopencode -- run -m opencode/big-pickle "summarize this project"
+```
+
+### PowerShell: unauthenticated SOCKS5
 
 ```powershell
-# Interactive wizard
-.\powershell\TankOpenCode.ps1
-
-# Unauthenticated SOCKS5
-.\powershell\TankOpenCode.ps1 -Type socks5 -ProxyHost 127.0.0.1 -Port 1080 -NoAuth
-
-# Authenticated HTTP; prompts for the password without echoing it
-.\powershell\TankOpenCode.ps1 -Type http -ProxyHost proxy.example.com `
-    -Port 8080 -Username alice -OpenCodeArgs @('run', '-m', 'opencode/big-pickle')
+TankOpenCode.ps1 -Type socks5 -ProxyHost 127.0.0.1 -Port 1080 -NoAuth
 ```
 
-See [docs/USAGE.md](docs/USAGE.md) and [docs/POWERSHELL.md](docs/POWERSHELL.md)
-for all options and troubleshooting.
+### PowerShell: authenticated HTTP proxy
 
-## Downloads and repository archive
-
-The `dist/` folder contains the Linux installers and SHA-256 files:
-
-| File | Purpose |
-|---|---|
-| `tankopencode_1.1.0_all.deb` | Debian/Ubuntu package |
-| `tankopencode-1.1.0-linux.tar.gz` | Generic Linux install archive |
-| `*.sha256` | Checksums for the release files |
-
-Build a GitHub-ready repository archive, including source, docs, PowerShell
-files, and the Linux release artifacts:
-
-```sh
-make github-zip
+```powershell
+TankOpenCode.ps1 `
+  -Type http `
+  -ProxyHost proxy.example.com `
+  -Port 8080 `
+  -Username alice `
+  -OpenCodeArgs @('run', '-m', 'opencode/big-pickle')
 ```
 
-The output is `dist/tankopencode-github-repository-v1.1.0.zip`. Create a new,
-empty repository on GitHub, extract this ZIP, then push the extracted project
-folder. Run these commands from the extracted project folder:
-
-```sh
-git init -b main
-git add .
-git commit -m "Initial TankOpenCode repository"
-git remote add origin https://github.com/OWNER/REPOSITORY.git
-git push -u origin main
-```
-
-After that push, use the Linux and PowerShell one-line install commands above,
-replacing `OWNER/REPO` with the same GitHub path.
+The PowerShell launcher hides the password while you type it.
 
 ## How traffic is routed
 
-TankOpenCode starts a small HTTP proxy bound to `127.0.0.1` on a temporary
-port. It sets `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and their lowercase
-forms in OpenCode's process environment, then launches OpenCode with
-`--standalone`. The bridge forwards HTTPS `CONNECT` requests and plain HTTP
-requests through the selected upstream proxy. For SOCKS5 it supports RFC 1928
-and optional RFC 1929 username/password; for HTTP it supports CONNECT and
-optional Basic authentication.
+TankOpenCode starts a small HTTP bridge listening only on `127.0.0.1`.
+OpenCode receives these proxy variables:
 
-```mermaid
-flowchart LR
-    A[OpenCode and child tools] -->|HTTP_PROXY / HTTPS_PROXY| B[Loopback bridge]
-    B -->|SOCKS5 or HTTP CONNECT| C[Selected proxy]
-    C --> D[Destination]
+```text
+HTTP_PROXY=http://127.0.0.1:<bridge-port>
+HTTPS_PROXY=http://127.0.0.1:<bridge-port>
+ALL_PROXY=http://127.0.0.1:<bridge-port>
+NO_PROXY=127.0.0.1,localhost,::1
 ```
 
-The local bridge stops when OpenCode exits. `NO_PROXY` keeps loopback traffic
-direct so OpenCode can connect to its own local server. Tools that ignore
-standard proxy environment variables and open raw sockets are not covered.
+The bridge then forwards traffic through the selected upstream proxy:
 
-## Security notes
+- **SOCKS5:** SOCKS5 CONNECT with optional username/password authentication
+- **HTTP HTTPS traffic:** HTTP CONNECT with optional Basic authentication
+- **HTTP traffic:** absolute-form HTTP forwarding through the HTTP proxy
 
-- The bridge binds to loopback only.
-- Passwords are held in memory while the launcher runs and are never written
-  to the preferences file.
-- The Linux launcher accepts `--password-stdin`; PowerShell supports hidden
-  console input and `-PasswordStdin`.
-- Only proxy type, host, port, and username are remembered.
-- Do not put passwords directly in command-line arguments or shell history.
+OpenCode starts with `--standalone` by default. This prevents an already
+running OpenCode background service from bypassing the selected proxy.
 
-## Build from source
+## Security
 
-```sh
+- The bridge listens on loopback only.
+- Passwords are kept in memory while the launcher is running.
+- Passwords are not saved in the preferences file.
+- Passwords are not placed in the OpenCode command line.
+- The Linux `TANKOPENCODE_PASSWORD` environment variable is removed before
+  OpenCode starts.
+- Only the proxy type, host, port, and username may be remembered.
+
+Do not put a real proxy password directly into a shell command or Git commit.
+
+## Useful options
+
+### Linux
+
+| Option | Description |
+|---|---|
+| `--type socks5\|http` | Select the proxy protocol |
+| `--host HOST` | Proxy host or IP address |
+| `--port PORT` | Proxy port |
+| `--username USER` | Proxy username |
+| `--password-stdin` | Read the password from standard input |
+| `--no-auth` | Skip authentication |
+| `--no-test` | Skip the connectivity test |
+| `--test-target HOST:PORT` | Destination used by the connectivity test |
+| `--opencode PATH` | Path to the OpenCode executable |
+| `--no-remember` | Do not read or save preferences |
+| `--plain` | Use plain prompts instead of `whiptail`/`dialog` |
+| `--dry-run` | Print the launch configuration as JSON |
+| `--verbose` | Enable diagnostic logging |
+
+### PowerShell
+
+| Parameter | Description |
+|---|---|
+| `-Type socks5\|http` | Select the proxy protocol |
+| `-ProxyHost HOST` | Proxy host or IP address |
+| `-Port PORT` | Proxy port |
+| `-Username USER` | Proxy username |
+| `-Password SECURESTRING` | Supply a PowerShell `SecureString` password |
+| `-PasswordStdin` | Read the password from standard input |
+| `-NoAuth` | Skip authentication |
+| `-NoTest` | Skip the connectivity test |
+| `-NoRemember` | Do not read or save preferences |
+| `-TestTarget HOST:PORT` | Destination used by the connectivity test |
+| `-OpenCodePath PATH` | Path to the OpenCode executable |
+| `-OpenCodeArgs ARRAY` | Arguments passed to OpenCode |
+
+## Preferences and logs
+
+Linux preferences:
+
+```text
+~/.config/tankopencode/config.json
+```
+
+Windows preferences:
+
+```text
+%APPDATA%\TankOpenCode\config.json
+```
+
+Passwords are never stored. Diagnostic logs on Linux are written to:
+
+```text
+~/.local/state/tankopencode/tankopencode.log
+```
+
+## Uninstall
+
+### Linux
+
+```bash
+sudo /usr/local/bin/tankopencode --help
+curl -fsSL https://raw.githubusercontent.com/TANKDEMPS3Y/opencodeproxy/main/install.sh | sudo bash -s -- --uninstall
+```
+
+The second command removes the installed application but keeps your user
+preferences and logs.
+
+### Windows PowerShell
+
+```powershell
+powershell -ExecutionPolicy Bypass `
+  -File "$env:LOCALAPPDATA\Programs\TankOpenCode\install.ps1" -Uninstall
+```
+
+## Repository
+
+GitHub: [TANKDEMPS3Y/opencodeproxy](https://github.com/TANKDEMPS3Y/opencodeproxy)
+
+Useful folders:
+
+```text
+bin/                 Linux command entry point
+lib/tankopencode/    Python launcher and proxy bridge
+powershell/          PowerShell launcher and .NET bridge
+packaging/           Linux package builders and installer
+docs/                Architecture and usage documentation
+tests/               Unit and integration tests
+dist/                Linux release packages and checksums
+```
+
+## Development
+
+```bash
 make check
 make test
 make dist
 make github-zip
 ```
 
-The Python unit and integration suite runs on Linux without external network
-access. `make e2e` optionally exercises a real OpenCode installation and
-requires a working model account.
-
-## Project layout
-
-```text
-tankopencode/
-├── bin/                       Linux command entry point
-├── lib/tankopencode/          Python launcher and proxy bridge
-├── powershell/                Windows launcher, .NET bridge, installer
-├── tests/                     Linux unit, integration, and optional e2e tests
-├── packaging/                 Debian, tarball, and repository ZIP builders
-├── docs/                      Architecture and usage guides
-├── man/                       Linux man page
-├── completions/               Bash completion
-├── dist/                      Release packages and checksums
-├── Makefile
-├── VERSION
-└── CHANGELOG.md
-```
+The test suite runs locally without requiring an external proxy. The optional
+end-to-end test uses a real OpenCode installation and network access.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

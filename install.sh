@@ -9,7 +9,11 @@
 #   sudo ./install.sh
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
+SCRIPT_SOURCE="${BASH_SOURCE[0]:-}"
+SCRIPT_DIR=""
+if [[ -n "$SCRIPT_SOURCE" ]]; then
+    SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_SOURCE")" 2>/dev/null && pwd || true)"
+fi
 REPOSITORY="${TANKOPENCODE_REPOSITORY:-https://github.com/TANKDEMPS3Y/opencodeproxy}"
 REF="${TANKOPENCODE_REF:-main}"
 PREFIX="${PREFIX:-/usr/local}"
@@ -124,4 +128,4 @@ if [[ -z "$SOURCE_DIR" || ! -f "$SOURCE_DIR/packaging/install.sh" ]]; then
     exit 1
 fi
 
-exec bash "$SOURCE_DIR/packaging/install.sh" --prefix "$PREFIX" --destdir "$DESTDIR"
+bash "$SOURCE_DIR/packaging/install.sh" --prefix "$PREFIX" --destdir "$DESTDIR"
