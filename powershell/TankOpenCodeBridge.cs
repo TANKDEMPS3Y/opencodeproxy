@@ -54,7 +54,13 @@ namespace TankOpenCode
                     client = await listener.AcceptTcpClientAsync().ConfigureAwait(false);
                     client.NoDelay = true;
                     TcpClient accepted = client;
-                    Task.Run(() => HandleClientAsync(accepted));
+                    // Keep the task assignment explicit. Windows PowerShell's
+                    // Add-Type compiler can treat CS4014 as an error when a
+                    // Task-returning async handler is intentionally started
+                    // without awaiting it (the accept loop must stay free to
+                    // accept concurrent proxy connections).
+                    Task handlerTask = Task.Run(() => HandleClientAsync(accepted));
+                    GC.KeepAlive(handlerTask);
                 }
                 catch (ObjectDisposedException) { break; }
                 catch (SocketException) { if (stopping) break; }
@@ -344,7 +350,7 @@ namespace TankOpenCode
             Task toUpstream = CopyAsync(left, right, upstream);
             Task toClient = CopyAsync(right, left, client);
             Task all = Task.WhenAll(toUpstream, toClient);
-            Task completed = await Task.WhenAny(all, Task.Delay(TimeSpan.FromMinutes(2))).ConfigureAwait(false);
+            await Task.WhenAny(all, Task.Delay(TimeSpan.FromMinutes(2))).ConfigureAwait(false);
             client.Close(); upstream.Close();
             try { await all.ConfigureAwait(false); } catch { }
         }
