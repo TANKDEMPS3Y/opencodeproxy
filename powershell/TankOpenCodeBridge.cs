@@ -74,72 +74,83 @@ namespace TankOpenCode
         private async Task HandleClientAsync(TcpClient client)
         {
             TcpClient upstream = null;
+            string errorMessage = null;
             try
             {
-                string header = await ReadHeaderAsync(client.GetStream()).ConfigureAwait(false);
-                if (header == null) return;
-                string[] lines = header.Split(new string[] { "\r\n" }, StringSplitOptions.None);
-                if (lines.Length == 0) return;
-                string[] first = lines[0].Split(new char[] { ' ' }, 3);
-                if (first.Length != 3 || !first[2].StartsWith("HTTP/", StringComparison.OrdinalIgnoreCase))
+                try
                 {
-                    await RespondAsync(client.GetStream(), 400, "Bad Request").ConfigureAwait(false);
-                    return;
-                }
-
-                string method = first[0].ToUpperInvariant();
-                if (method == "CONNECT")
-                {
-                    string host;
-                    int port;
-                    if (!TryParseAuthority(first[1], out host, out port))
+                    string header = await ReadHeaderAsync(client.GetStream()).ConfigureAwait(false);
+                    if (header == null) return;
+                    string[] lines = header.Split(new string[] { "\r\n" }, StringSplitOptions.None);
+                    if (lines.Length == 0) return;
+                    string[] first = lines[0].Split(new char[] { ' ' }, 3);
+                    if (first.Length != 3 || !first[2].StartsWith("HTTP/", StringComparison.OrdinalIgnoreCase))
                     {
                         await RespondAsync(client.GetStream(), 400, "Bad Request").ConfigureAwait(false);
                         return;
                     }
-                    upstream = await OpenTunnelAsync(host, port).ConfigureAwait(false);
-                    byte[] ok = Encoding.ASCII.GetBytes(
-                        "HTTP/1.1 200 Connection Established\r\nProxy-Agent: tankopencode/1.1\r\n\r\n");
-                    await client.GetStream().WriteAsync(ok, 0, ok.Length).ConfigureAwait(false);
-                    await RelayAsync(client, upstream).ConfigureAwait(false);
-                    upstream = null;
-                    return;
+
+                    string method = first[0].ToUpperInvariant();
+                    if (method == "CONNECT")
+                    {
+                        string host;
+                        int port;
+                        if (!TryParseAuthority(first[1], out host, out port))
+                        {
+                            await RespondAsync(client.GetStream(), 400, "Bad Request").ConfigureAwait(false);
+                            return;
+                        }
+                        upstream = await OpenTunnelAsync(host, port).ConfigureAwait(false);
+                        byte[] ok = Encoding.ASCII.GetBytes(
+                            "HTTP/1.1 200 Connection Established\r\nProxy-Agent: tankopencode/1.1\r\n\r\n");
+                        await client.GetStream().WriteAsync(ok, 0, ok.Length).ConfigureAwait(false);
+                        await RelayAsync(client, upstream).ConfigureAwait(false);
+                        upstream = null;
+                        return;
+                    }
+
+                    Uri target;
+                    if (!Uri.TryCreate(first[1], UriKind.Absolute, out target) ||
+                        !String.Equals(target.Scheme, "http", StringComparison.OrdinalIgnoreCase) ||
+                        String.IsNullOrEmpty(target.Host))
+                    {
+                        await RespondAsync(client.GetStream(), 400, "Bad Request").ConfigureAwait(false);
+                        return;
+                    }
+
+                    int targetPort = target.IsDefaultPort ? 80 : target.Port;
+                    if (kind == "http")
+                    {
+                        upstream = await OpenAbsoluteHttpAsync(
+                            lines, first, target).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        upstream = await OpenSocksHttpAsync(lines, first, target, targetPort).ConfigureAwait(false);
+                    }
+                    if (upstream != null)
+                    {
+                        await RelayAsync(client, upstream).ConfigureAwait(false);
+                        upstream = null;
+                    }
+                }
+                catch (ProxyException ex)
+                {
+                    errorMessage = ex.Message;
+                }
+                catch (Exception)
+                {
+                    errorMessage = "Bad Gateway";
                 }
 
-                Uri target;
-                if (!Uri.TryCreate(first[1], UriKind.Absolute, out target) ||
-                    !String.Equals(target.Scheme, "http", StringComparison.OrdinalIgnoreCase) ||
-                    String.IsNullOrEmpty(target.Host))
+                // C# 5 (the compiler used by Windows PowerShell 5.1) does not
+                // allow await inside a catch clause. Save the error in catch,
+                // then send the response here instead.
+                if (errorMessage != null)
                 {
-                    await RespondAsync(client.GetStream(), 400, "Bad Request").ConfigureAwait(false);
-                    return;
+                    try { await RespondAsync(client.GetStream(), 502, errorMessage).ConfigureAwait(false); }
+                    catch { }
                 }
-
-                int targetPort = target.IsDefaultPort ? 80 : target.Port;
-                if (kind == "http")
-                {
-                    upstream = await OpenAbsoluteHttpAsync(
-                        lines, first, target).ConfigureAwait(false);
-                }
-                else
-                {
-                    upstream = await OpenSocksHttpAsync(lines, first, target, targetPort).ConfigureAwait(false);
-                }
-                if (upstream != null)
-                {
-                    await RelayAsync(client, upstream).ConfigureAwait(false);
-                    upstream = null;
-                }
-            }
-            catch (ProxyException ex)
-            {
-                try { await RespondAsync(client.GetStream(), 502, ex.Message).ConfigureAwait(false); }
-                catch { }
-            }
-            catch (Exception)
-            {
-                try { await RespondAsync(client.GetStream(), 502, "Bad Gateway").ConfigureAwait(false); }
-                catch { }
             }
             finally
             {
