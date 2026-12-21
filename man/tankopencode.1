@@ -1,0 +1,183 @@
+.TH TANKOPENCODE 1 "December 2026" "tankopencode 1.1.0" "User Commands"
+.SH NAME
+tankopencode \- launch OpenCode through a SOCKS5 or HTTP proxy
+.SH SYNOPSIS
+.B tankopencode
+[\fIOPTIONS\fR] [\fB\-\-\fR \fIOPENCODE_ARGS\fR...]
+.SH DESCRIPTION
+.B tankopencode
+is an interactive launcher for OpenCode.  It asks for a proxy protocol
+(SOCKS5 or HTTP), a proxy address and port, and optionally a username and
+password.  Authentication can be skipped for proxies that do not require it.
+.PP
+After an optional connectivity check, TankOpenCode starts a loopback HTTP
+proxy bridge on 127.0.0.1 and launches OpenCode with
+.BR HTTP_PROXY ,
+.BR HTTPS_PROXY ,
+.BR ALL_PROXY
+and their lowercase variants pointing at that bridge.  OpenCode's model
+traffic, and HTTP(S) traffic from tools it spawns, is routed through the
+selected upstream proxy.
+.PP
+By default OpenCode is started with
+.B \-\-standalone
+so that a previously running shared background service cannot bypass the
+proxy.  Arguments after
+.B \-\-
+are passed to OpenCode unchanged.
+.SH OPTIONS
+.TP
+.B \-\-type \fI socks5 | http \fR
+Proxy protocol.  The aliases
+.B socks
+and
+.B socks5h
+are accepted for SOCKS5.
+.TP
+.B \-\-host \fIHOST\fR
+Proxy host name or IP address.
+.TP
+.B \-\-port \fIPORT\fR
+Proxy TCP port (1\-65535).
+.TP
+.B \-\-username \fIUSER\fR
+Proxy username.  Implies that authentication is required.
+.TP
+.B \-\-password-stdin
+Read the proxy password from the first line of standard input.  Preferred for
+scripts, since the password is not exposed in the process list.
+.TP
+.B \-\-no-auth
+Do not use proxy authentication.
+.TP
+.B \-\-no-test
+Skip the connectivity check through the proxy.
+.TP
+.B \-\-test-target \fIHOST:PORT\fR
+Destination used by the connectivity check (default: opencode.ai:443).
+.TP
+.B \-\-opencode \fIPATH\fR
+Path to the OpenCode executable.  By default TankOpenCode searches
+.B PATH
+and common installation directories.
+.TP
+.B \-\-shared
+Use OpenCode's shared background service instead of a private standalone
+server.  If that service was already running without the proxy, its traffic
+may bypass the proxy.
+.TP
+.B \-y\fR, \fB\-\-yes
+Accept the summary screen without asking for confirmation.
+.TP
+.B \-\-no-remember
+Do not read or save remembered proxy preferences.
+.TP
+.B \-\-plain
+Use plain line prompts instead of the whiptail/dialog interface.
+.TP
+.B \-\-dry-run
+Print the bridge port, proxy environment and OpenCode command as JSON, then
+exit without launching OpenCode.
+.TP
+.B \-\-verbose
+Also write debug logs to standard error.
+.TP
+.B \-\-version
+Print the version and exit.
+.TP
+.B \-h\fR, \fB\-\-help
+Show help and exit.
+.SH INTERACTIVE WIZARD
+When required values are not supplied as options, TankOpenCode prompts for:
+.TP
+1.
+The proxy protocol (SOCKS5 or HTTP).
+.TP
+2.
+The proxy address and port.
+.TP
+3.
+Whether the proxy requires authentication.  Answer no to skip the username
+and password prompts.
+.TP
+4.
+A confirmation summary.
+.PP
+Passwords are entered without echo and are never stored on disk.  Only the
+last proxy type, address, port and username are remembered in
+.IR ~/.config/tankopencode/config.json .
+.SH ENVIRONMENT
+.TP
+.B TANKOPENCODE_PASSWORD
+Alternative to
+.B \-\-password-stdin
+for non-interactive use.  It is removed from OpenCode's environment before
+launch.
+.TP
+.B TANKOPENCODE_OPENCODE
+Default path to the OpenCode executable.
+.TP
+.B TANKOPENCODE_LIBDIR
+Override the location of the Python package.
+.TP
+.B XDG_CONFIG_HOME
+Base directory for the remembered preferences file.
+.TP
+.B XDG_STATE_HOME
+Base directory for the log file.
+.SH FILES
+.TP
+.I ~/.config/tankopencode/config.json
+Remembered non-secret proxy preferences.
+.TP
+.I ~/.local/state/tankopencode/tankopencode.log
+Rotating diagnostic log (no passwords are written).
+.SH EXIT STATUS
+.TP
+.B 0
+OpenCode exited successfully (or
+.B \-\-dry-run
+completed).
+.TP
+.B 2
+Invalid or missing configuration.
+.TP
+.B 3
+The proxy bridge could not start or the proxy connectivity check failed.
+.TP
+.B 4
+OpenCode was not found or could not be executed.
+.TP
+.B 130
+The user cancelled a prompt or interrupted the program.
+.PP
+Otherwise the exit status of OpenCode is returned.
+.SH EXAMPLES
+.TP
+.B tankopencode
+Run the interactive wizard and launch OpenCode.
+.TP
+.B tankopencode \-\-type socks5 \-\-host 127.0.0.1 \-\-port 1080 \-\-no-auth
+Launch through an unauthenticated local SOCKS5 proxy.
+.TP
+.B printf '%s\\n' "$PASS" | tankopencode \-\-type http \-\-host proxy.example.com \-\-port 8080 \-\-username alice \-\-password-stdin
+Launch through an authenticated HTTP proxy.
+.TP
+.B tankopencode \-\- run \-m opencode/big-pickle "summarize this repository"
+Pass a subcommand and arguments to OpenCode.
+.SH HOW IT WORKS
+OpenCode is a Bun-compiled binary and honours
+.B HTTP_PROXY
+and
+.BR HTTPS_PROXY .
+The loopback bridge accepts HTTP CONNECT (and absolute-form HTTP requests)
+from OpenCode and forwards them to the upstream proxy using SOCKS5, HTTP
+CONNECT for HTTPS, or absolute-form requests for plain HTTP, with Basic
+authentication as configured.  Target host names are
+passed to the upstream proxy unresolved, so DNS lookups are performed by the
+proxy.  Connections to localhost stay direct so OpenCode can reach its own
+local server.
+.SH SEE ALSO
+.BR opencode (1),
+.BR curl (1),
+.BR proxychains4 (1)

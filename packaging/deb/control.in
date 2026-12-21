@@ -1,0 +1,19 @@
+Package: tankopencode
+Version: @VERSION@
+Architecture: all
+Maintainer: TankOpenCode Maintainers <maintainers@tankopencode.invalid>
+Installed-Size: @SIZE@
+Depends: python3 (>= 3.8)
+Recommends: whiptail | dialog
+Section: utils
+Priority: optional
+Description: launch OpenCode through a SOCKS5 or HTTP proxy
+ TankOpenCode is an interactive launcher for OpenCode.  It asks for a
+ SOCKS5 or HTTP proxy address and port, optionally collects a username and
+ password (which can be skipped for unauthenticated proxies), checks the
+ connection, and starts OpenCode with all of its HTTP(S) traffic routed
+ through the selected proxy.
+ .
+ A small loopback proxy bridge is started for the lifetime of OpenCode, so
+ SOCKS5 and authenticated HTTP proxies work uniformly and proxy credentials
+ are never exposed on the command line or in OpenCode's environment.

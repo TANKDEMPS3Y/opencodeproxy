@@ -1,0 +1,6 @@
+tankopencode (@VERSION@) unstable; urgency=medium
+
+  * Add a native Windows PowerShell launcher and repository archive builder.
+  * Initial release.
+
+ -- TankOpenCode Maintainers <maintainers@tankopencode.invalid>  @DATE@

@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""TankOpenCode launcher entry point.
+
+Works both from a source checkout (bin/../lib) and from an installed layout
+(/usr/bin/tankopencode with /usr/lib/tankopencode or /usr/local/lib/tankopencode).
+"""
+
+import os
+import sys
+
+
+def _find_libdir():
+    override = os.environ.get("TANKOPENCODE_LIBDIR")
+    if override:
+        return override
+    here = os.path.dirname(os.path.realpath(__file__))
+    candidates = [
+        os.path.join(here, "..", "lib", "tankopencode"),
+        os.path.join(here, "..", "lib"),
+        "/usr/lib/tankopencode",
+        "/usr/local/lib/tankopencode",
+        "/usr/lib",
+        "/usr/local/lib",
+    ]
+    for candidate in candidates:
+        if os.path.isfile(os.path.join(candidate, "tankopencode", "__init__.py")):
+            return candidate
+    return None
+
+
+def main():
+    libdir = _find_libdir()
+    if libdir is None:
+        sys.stderr.write(
+            "tankopencode: error: cannot locate the tankopencode Python package\n"
+        )
+        return 1
+    sys.path.insert(0, libdir)
+    try:
+        from tankopencode.cli import main as cli_main
+    except ImportError as exc:
+        sys.stderr.write(
+            "tankopencode: error: failed to import the application: %s\n" % exc
+        )
+        return 1
+    return cli_main()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

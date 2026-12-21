@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=TankOpenCode
+GenericName=OpenCode Proxy Launcher
+Comment=Launch OpenCode through a SOCKS5 or HTTP proxy
+Exec=tankopencode
+Icon=utilities-terminal
+Terminal=true
+Categories=Development;Network;Utility;
+Keywords=opencode;proxy;socks5;http;tunnel;
+StartupNotify=false
